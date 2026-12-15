@@ -1,6 +1,5 @@
 import { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import Script from 'next/script';
 import { Analytics } from '@vercel/analytics/next';
 import { NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
@@ -14,7 +13,7 @@ import GFooter from '@/components/g/GFooter';
 import MobileQuoteBar from '@/components/v2/MobileQuoteBar';
 import RevealSections from '@/components/v2/RevealSections';
 import ClarityLoader from '@/components/v2/ClarityLoader';
-import { CONSENT_DENIED_REGIONS, CONSENT_STORAGE_KEY, consentState } from '@/components/v2/consent';
+import GoogleAnalytics from '@/components/v2/GoogleAnalytics';
 import { routes } from '@/lib/v2/routes';
 import '../globals.css';
 
@@ -138,12 +137,6 @@ export default async function RootLayout({
     const tv = await getTranslations({ locale, namespace: 'v2' });
     const skipLabel = tv('skip_to_main');
 
-    const gaId = companyConfig.analytics.googleAnalyticsId;
-    // Advertising types are denied in both states; only analytics_storage changes (ROUND-ASTRA 2.2)
-    const consentDenied = JSON.stringify(consentState('denied'));
-    const consentGranted = JSON.stringify(consentState('granted'));
-    const deniedRegions = JSON.stringify(CONSENT_DENIED_REGIONS);
-
     return (
         <html lang={locale} dir={dir} data-scroll-behavior="smooth" className={`${manrope.variable} ${plexArabic.variable}`} suppressHydrationWarning>
             <head>
@@ -193,35 +186,8 @@ export default async function RootLayout({
                 {/* Vercel Analytics - only in production to avoid dev mode issues */}
                 {process.env.NODE_ENV === 'production' && <Analytics />}
 
-                {/* Google Analytics 4 with Consent Mode v2, no banner: analytics_storage granted by default,
-                    denied by default in the EEA, the UK and Switzerland (cookieless pings there). A choice made
-                    on the privacy page (localStorage, components/v2/consent.ts) overrides both. Advertising
-                    storage, ad user data and ad personalisation are denied everywhere and never granted. */}
-                <Script
-                    id="ga4-gtag"
-                    strategy="afterInteractive"
-                    src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-                />
-                <Script
-                    id="ga4-config"
-                    strategy="afterInteractive"
-                    dangerouslySetInnerHTML={{
-                        __html: `
-                            window.dataLayer = window.dataLayer || [];
-                            function gtag(){dataLayer.push(arguments);}
-                            window.gtag = gtag;
-                            gtag('consent', 'default', ${consentGranted});
-                            gtag('consent', 'default', Object.assign(${consentDenied}, { region: ${deniedRegions} }));
-                            try {
-                                var c = localStorage.getItem('${CONSENT_STORAGE_KEY}');
-                                if (c === 'granted') gtag('consent', 'update', ${consentGranted});
-                                if (c === 'denied') gtag('consent', 'update', ${consentDenied});
-                            } catch (e) {}
-                            gtag('js', new Date());
-                            gtag('config', '${gaId}');
-                        `,
-                    }}
-                />
+                {/* Google Analytics 4 with Consent Mode v2, no banner (components/v2/GoogleAnalytics.tsx) */}
+                <GoogleAnalytics />
             </body>
         </html>
     );

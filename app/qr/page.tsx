@@ -6,9 +6,9 @@ const EMAIL = 'business@azafco.com.eg';
 const SITE = 'https://azafco.com.eg';
 
 const primary = [
-  { href: `https://wa.me/${WHATSAPP}`, icon: FaWhatsapp, en: 'WhatsApp', ar: 'واتساب', sub: PHONE_DISPLAY, external: true },
-  { href: `mailto:${EMAIL}`, icon: FaEnvelope, en: 'Email', ar: 'البريد', sub: EMAIL },
-  { href: SITE, icon: FaGlobe, en: 'Website', ar: 'الموقع', sub: 'azafco.com.eg' },
+  { id: 'whatsapp', href: `https://wa.me/${WHATSAPP}`, icon: FaWhatsapp, en: 'WhatsApp', ar: 'واتساب', sub: PHONE_DISPLAY, external: true },
+  { id: 'email', href: `mailto:${EMAIL}`, icon: FaEnvelope, en: 'Email', ar: 'البريد', sub: EMAIL },
+  { id: 'website', href: SITE, icon: FaGlobe, en: 'Website', ar: 'الموقع', sub: 'azafco.com.eg' },
 ];
 
 export default function QrPage() {
@@ -22,10 +22,11 @@ export default function QrPage() {
       </header>
 
       <ul className="mt-8 space-y-3">
-        {primary.map(({ href, icon: Icon, en, ar, sub, external }) => (
+        {primary.map(({ id, href, icon: Icon, en, ar, sub, external }) => (
           <li key={en}>
             <a
               href={href}
+              data-qr-link={id}
               {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               className="flex items-center gap-4 rounded-2xl bg-white px-4 py-4 text-[#002D72] shadow-lg shadow-black/10 transition active:scale-[0.98]"
             >
@@ -47,6 +48,7 @@ export default function QrPage() {
       <a
         href="/azafco-contact.vcf"
         download
+        data-qr-link="save_contact"
         className="mt-4 flex items-center justify-center gap-3 rounded-2xl bg-[#F7B500] px-4 py-4 text-lg font-bold text-[#002D72] transition active:scale-[0.98]"
       >
         <FaAddressCard className="h-6 w-6" aria-hidden />
