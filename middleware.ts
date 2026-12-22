@@ -29,8 +29,9 @@ export const config = {
     // - Certificate verification pages (/v/)
     // - QR contact card (/qr)
     // - Hidden offer pages (/offer/...)
+    // - Visitor script's worker (/_az/..., rewritten in next.config.js)
     matcher: [
-        '/((?!api|v|qr|offer|_next|_vercel|.*\\..*).*)',
+        '/((?!api|v|qr|offer|_az|_next|_vercel|.*\\..*).*)',
         // Also match root
         '/'
     ]

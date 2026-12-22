@@ -72,6 +72,14 @@ const nextConfig = {
     ]
   },
 
+  // Browsers only start a worker from the page's own origin. Everything else the visitor
+  // script needs goes straight to the collect host, which reads the visitor's IP.
+  async rewrites() {
+    return [
+      { source: '/_az/collector-worker.js', destination: 'https://collect.azafco.com.eg/_az/collector-worker.js' },
+    ]
+  },
+
   // Caching headers for static assets
   async headers() {
     return [
@@ -119,6 +127,11 @@ const nextConfig = {
             value: 'public, max-age=31536000, immutable',
           },
         ],
+      },
+      // After the js rule above, so it wins: a collector release must reach browsers
+      {
+        source: '/_az/collector-worker.js',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=60' }],
       },
     ]
   },
