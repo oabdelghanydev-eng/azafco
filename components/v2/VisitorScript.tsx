@@ -6,26 +6,29 @@ import Script from 'next/script';
 
 declare global {
     interface Window {
+        /** Every page seen in this document, in order. The collector reads it at its own pace. */
+        __AZAFCO_NAV__?: { url: string; lang: string }[];
         __AZAFCO_COLLECTOR_HANDLE__?: { notifySpaNavigation(): Promise<unknown> };
     }
 }
 
-// Module scope: changing the language remounts the layout, so a ref would lose the last page.
-let lastPath: string | null = null;
-
 /**
- * Our own visitor script, once per document. The script counts full page loads itself;
- * client-side navigations are reported from here. Its off switch is on the collect host
- * (CONFIG_ENABLED), not in this repo.
+ * Our own visitor script, once per document. The collector may start after the visitor has
+ * already moved on, so pages are queued on `window`: the landing page, then one entry per
+ * path change. Its off switch is on the collect host (CONFIG_ENABLED), not in this repo.
  */
 export default function VisitorScript() {
     const pathname = usePathname();
 
     useEffect(() => {
-        if (lastPath !== null && lastPath !== pathname) {
+        const page = { url: window.location.href, lang: document.documentElement.lang };
+        const nav = window.__AZAFCO_NAV__;
+        if (!nav) {
+            window.__AZAFCO_NAV__ = [page];
+        } else if (new URL(nav[nav.length - 1].url).pathname !== window.location.pathname) {
+            nav.push(page);
             void window.__AZAFCO_COLLECTOR_HANDLE__?.notifySpaNavigation();
         }
-        lastPath = pathname;
     }, [pathname]);
 
     return (
