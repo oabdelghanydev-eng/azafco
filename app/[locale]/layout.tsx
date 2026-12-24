@@ -14,6 +14,7 @@ import MobileQuoteBar from '@/components/v2/MobileQuoteBar';
 import RevealSections from '@/components/v2/RevealSections';
 import ClarityLoader from '@/components/v2/ClarityLoader';
 import GoogleAnalytics from '@/components/v2/GoogleAnalytics';
+import VisitorScript from '@/components/v2/VisitorScript';
 import { routes } from '@/lib/v2/routes';
 import '../globals.css';
 
@@ -188,6 +189,7 @@ export default async function RootLayout({
 
                 {/* Google Analytics 4 with Consent Mode v2, no banner (components/v2/GoogleAnalytics.tsx) */}
                 <GoogleAnalytics />
+                <VisitorScript />
             </body>
         </html>
     );
