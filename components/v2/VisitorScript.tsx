@@ -27,7 +27,11 @@ export default function VisitorScript() {
             window.__AZAFCO_NAV__ = [page];
         } else if (new URL(nav[nav.length - 1].url).pathname !== window.location.pathname) {
             nav.push(page);
-            void window.__AZAFCO_COLLECTOR_HANDLE__?.notifySpaNavigation();
+            try {
+                void window.__AZAFCO_COLLECTOR_HANDLE__?.notifySpaNavigation();
+            } catch {
+                // The collector is released without the site: an error thrown here would replace the whole page
+            }
         }
     }, [pathname]);
 

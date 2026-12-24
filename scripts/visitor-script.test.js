@@ -46,6 +46,7 @@ function openPage(path, lang) {
         views,
         changeUrl: (to, toLang) => { window.location = new URL(to, 'https://azafco.com.eg'); document.documentElement.lang = toLang; },
         runEffect: () => { exports.default(); effect(); },
+        startBrokenCollector: () => { window.__AZAFCO_COLLECTOR_HANDLE__ = { notifySpaNavigation: () => { throw new Error('collector bug'); } }; },
         startCollector: () => { read(); window.__AZAFCO_COLLECTOR_HANDLE__ = { notifySpaNavigation: async () => read() }; },
     };
     page.changeUrl(path, lang);
@@ -77,4 +78,11 @@ test('a remount, a query change and a hash change are not views; going back is',
         page.runEffect();
     }
     assert.deepEqual(page.views.map((v) => v[1].slice(21)), ['/en', '/en/products', '/en']);
+});
+
+test('a collector that throws does not break the page', () => {
+    const page = openPage('/en', 'en');
+    page.startBrokenCollector();
+    page.changeUrl('/en/products', 'en');
+    assert.doesNotThrow(page.runEffect);
 });
