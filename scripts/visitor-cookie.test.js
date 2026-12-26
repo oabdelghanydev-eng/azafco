@@ -34,7 +34,9 @@ test("a page load renews the id with exactly the Worker's attributes", () => {
     assert.deepEqual(open({ 'sec-fetch-dest': null }).vid, [`az_vid=${ID}${ATTRIBUTES}`], 'Safari before 16.4');
 });
 
-test('a page load without the cookie gets a new id of its own', () => {
+test('a page load without the cookie gets a new id of its own, next to the language cookie', () => {
+    const names = open({ cookie: null }).response.headers.getSetCookie().map((c) => c.split('=')[0]);
+    assert.deepEqual(names.sort(), ['NEXT_LOCALE', 'az_vid']);
     const before = Date.now();
     const ids = [null, 'NEXT_LOCALE=en', 'xaz_vid=1'].map((cookie) => {
         const [set, ...more] = open({ cookie }).vid;
@@ -85,13 +87,12 @@ test('only our own domain gets the cookie', () => {
     assert.equal(open({ host: 'preview.azafco.com.eg' }).vid.length, 1);
 });
 
-test('each visitor gets only their own id, and the page cache rules stay as they are', () => {
-    const other = ID.slice(0, -1) + 'Z';
-    for (const id of [ID, other, ID]) {
-        const { response, vid } = open({ cookie: `az_vid=${id}` });
-        assert.deepEqual(vid, [`az_vid=${id}${ATTRIBUTES}`]);
-        for (const name of ['cache-control', 'cdn-cache-control', 'vercel-cdn-cache-control', 'vary']) assert.equal(response.headers.get(name), null, name);
-    }
+test('no shared cache may keep a page load, on any domain; other answers keep the cache rules of the page', () => {
+    const rule = (changes, path) => open(changes, path).response.headers.get('cache-control');
+    for (const changes of [{}, { cookie: null }, { cookie: 'az_vid=broken' }, { host: 'azafco-git-x.vercel.app' }, { 'sec-fetch-dest': null }])
+        assert.equal(rule(changes), 'private, max-age=0, must-revalidate', JSON.stringify(changes));
+    for (const changes of [{ 'sec-fetch-dest': 'empty' }, { 'sec-purpose': 'prefetch' }]) assert.equal(rule(changes), null, JSON.stringify(changes));
+    assert.equal(rule({}, '/'), null);
 });
 
 test('the middleware runs on pages only', () => {

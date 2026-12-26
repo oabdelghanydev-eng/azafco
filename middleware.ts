@@ -30,19 +30,27 @@ const localeMiddleware = createMiddleware({
 export default function middleware(request: NextRequest) {
     const response = localeMiddleware(request);
     // After a redirect the next page load sets it.
-    const id = response.headers.has('location') ? null : visitorId(request.headers);
-    // Vercel looks in its page cache after the middleware, so a cached page never holds an id. next-intl's cookie goes the same way.
+    if (response.headers.has('location') || !isPageLoad(request.headers)) return response;
+    // Vercel looks in its page cache after the middleware, so a cached page never holds an id. A company proxy could store
+    // one with the page, and Vercel's 304 answers bring no cookie to replace it. So no shared cache may keep a page load.
+    response.headers.set('cache-control', 'private, max-age=0, must-revalidate');
+    const id = visitorId(request.headers);
     if (id) response.headers.append('set-cookie', `az_vid=${id}; Domain=azafco.com.eg; Path=/; Max-Age=34560000; Secure; HttpOnly; SameSite=Lax`);
     return response;
 }
 
-/** The id to set on this page load: the one the browser sent, or a new one if it sent none. */
-function visitorId(headers: Headers) {
-    // Next.js hides its RSC headers from middleware, so page loads are told by what the browser says.
-    // Safari before 16.4 sends no Sec-Fetch-Dest.
+/**
+ * Somebody opens a page. Next.js hides its RSC headers from middleware, so this goes by what the browser says.
+ * Safari before 16.4 sends no Sec-Fetch-Dest.
+ */
+function isPageLoad(headers: Headers) {
     const dest = headers.get('sec-fetch-dest') ?? (headers.get('accept')?.includes('text/html') ? 'document' : null);
-    const prefetch = /prefetch/i.test(`${headers.get('sec-purpose')} ${headers.get('purpose')}`);
-    if (dest !== 'document' || prefetch || !/(^|\.)azafco\.com\.eg$/.test(headers.get('host') ?? '')) return null;
+    return dest === 'document' && !/prefetch/i.test(`${headers.get('sec-purpose')} ${headers.get('purpose')}`);
+}
+
+/** The id to set on this page load: the one the browser sent, or a new one if it sent none. None off our own domain. */
+function visitorId(headers: Headers) {
+    if (!/(^|\.)azafco\.com\.eg$/.test(headers.get('host') ?? '')) return null;
 
     const sent = (headers.get('cookie') ?? '').split(';').map((c) => c.trim()).filter((c) => c.startsWith('az_vid='));
     if (sent.length === 0) return newId();
